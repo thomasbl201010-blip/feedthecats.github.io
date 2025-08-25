@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FeedTheCat - Horreur</title>
+    <!-- Métadonnées pour le nom de l'application -->
+    <meta name="application-name" content="FeedTheCat">
+    <meta name="theme-color" content="#ff0000">
+    <!-- Icône personnalisée (emoji chat) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #121212;
+            color: white;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            transition: background-color 0.5s ease;
+        }
+        .container {
+            width: 100%;
+            max-width: 900px;
+            text-align: center;
+            padding: 20px;
+        }
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 20px;
+            text-shadow: 0 0 15px rgba(255, 0, 0, 0.7);
+            animation: glow 2s infinite alternate;
+        }
+        @keyframes glow {
+            from { text-shadow: 0 0 10px rgba(255, 0, 0, 0.5); }
+            to { text-shadow: 0 0 20px rgba(255, 0, 0, 0.8), 0 0 30px rgba(255, 0, 0, 0.5); }
+        }
+        .cat-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin: 40px auto;
+            cursor: pointer;
+        }
+        .cat-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: transform 0.3s ease;
+        }
+        .cat-image:hover {
+            transform: scale(1.05);
+        }
+        .food-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+            min-height: 120px;
+        }
+        .food-item {
+            width: 70px;
+            height: 70px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            background-color: #333;
+            border: 2px solid #555;
+            position: relative;
+            opacity: 1;
+        }
+        .food-item::before {
+            content: '?';
+            position: absolute;
+            font-size: 24px;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+        .food-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+        .food-item.revealed::before {
+            opacity: 0;
+        }
+        .food-item.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+            background-color: rgba(0, 0, 0, 0.5);
+            font-size: 1.2rem;
+        }
+        .happy {
+            background-color: rgba(0, 128, 0, 0.3);
+            border: 1px solid #0f0;
+        }
+        .neutral {
+            background-color: rgba(255, 255, 0, 0.3);
+            border: 1px solid #ff0;
+        }
+        .angry {
+            background-color: rgba(255, 0, 0, 0.3);
+            border: 1px solid #f00;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 0, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0); }
+        }
+        .jumpscare {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: black;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .jumpscare img {
+            max-width: 100%;
+            max-height: 100%;
+            animation: shake 0.5s infinite;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+            20%, 40%, 60%, 80% { transform: translateX(10px); }
+        }
+        .game-over {
+            margin-top: 20px;
+            font-size: 1.8rem;
+            color: #f00;
+            display: none;
+            text-shadow: 0 0 10px rgba(255, 0, 0, 0.8);
+        }
+        .instructions {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        .score-container {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            font-size: 1.1rem;
+        }
+        .score, .level, .money {
+            padding: 10px;
+            background-color: rgba(0, 0, 0, 0.5);
+            border-radius: 8px;
+            min-width: 120px;
+        }
+        /* Boutique */
+        .shop {
+            margin: 30px 0;
+            padding: 20px;
+            background-color: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            display: none;
+        }
+        .shop h2 {
+            margin-bottom: 15px;
+            color: #0ff;
+        }
+        .shop-items {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .shop-item {
+            background-color: #222;
+            padding: 15px;
+            border-radius: 8px;
+            width: 120px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        .shop-item:hover {
+            transform: translateY(-5px);
+            background-color: #333;
+        }
+        .shop-item.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .shop-item span {
+            display: block;
+            margin-top: 5px;
+            font-size: 0.9rem;
+        }
+        /* Menu */
+        .menu {
+            text-align: center;
+        }
+        .btn {
+            display: block;
+            width: 200px;
+            margin: 15px auto;
+            padding: 15px;
+            background-color: #333;
+            color: white;
+            border: 2px solid #555;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+        .btn:hover {
+            background-color: #555;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        .btn-primary {
+            background-color: #0066cc;
+            border-color: #0088ff;
+        }
+        .btn-primary:hover {
+            background-color: #0088ff;
+        }
+        /* Objets équipés */
+        .equipped {
+            margin: 15px 0;
+            font-size: 1rem;
+            color: #0ff;
+        }
+        /* Effet de tir */
+        .gun-effect {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 0, 0, 0.3);
+            display: none;
+            z-index: 999;
+        }
+        /* Niveau */
+        .level-indicator {
+            font-size: 1.3rem;
+            margin: 10px 0;
+            color: #ff6600;
+        }
+        /* Death screen */
+        .death-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 2000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+        .death-screen h2 {
+            font-size: 3rem;
+            color: #f00;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(255, 0, 0, 0.8);
+            animation: pulse 1s infinite;
+        }
+        .death-screen p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            max-width: 600px;
+        }
+        .final-score {
+            font-size: 2rem;
+            margin: 20px 0;
+            color: #0ff;
+        }
+        .revive-btn {
+            background-color: #00cc00;
+            border-color: #00ff00;
+            padding: 15px 30px;
+            font-size: 1.3rem;
+            margin: 10px;
+        }
+        .revive-btn:hover {
+            background-color: #00ff00;
+        }
+        .game-over-btn {
+            background-color: #cc0000;
+            border-color: #ff0000;
+            padding: 15px 30px;
+            font-size: 1.3rem;
+            margin: 10px;
+        }
+        .game-over-btn:hover {
+            background-color: #ff0000;
+        }
+        /* Instructions screen */
+        .instructions-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            z-index: 1500;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        .instructions-content {
+            max-width: 800px;
+            margin: 40px auto;
+            text-align: left;
+            background-color: #1a1a1a;
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid #333;
+        }
+        .instructions-content h2 {
+            color: #ff6600;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+        .instructions-content h3 {
+            color: #0ff;
+            margin: 20px 0 10px 0;
+        }
+        .instructions-content ul {
+            margin: 10px 0 10px 20px;
+        }
+        .instructions-content li {
+            margin: 10px 0;
+        }
+        .close-instructions {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #333;
+            border: 2px solid #555;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 1.5rem;
+            z-index: 10;
+        }
+        .close-instructions:hover {
+            background: #555;
+        }
+        /* Ghost game */
+        .ghost-game {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        .ghost-container {
+            position: relative;
+            width: 400px;
+            height: 400px;
+            margin: 40px auto;
+            cursor: pointer;
+            overflow: hidden;
+        }
+        .ghost-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: transform 0.3s ease;
+        }
+        .ghost-target {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background-color: rgba(255, 0, 0, 0.3);
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 5;
+            animation: pulse 0.8s infinite alternate;
+        }
+        .ghost-counter {
+            font-size: 1.5rem;
+            margin: 20px 0;
+            color: #ff00ff;
+        }
+        .ghost-status {
+            font-size: 1.3rem;
+            margin: 10px 0;
+            color: #0ff;
+        }
+        /* Win screen */
+        .win-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #000, #330066, #000);
+            z-index: 3000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+        .win-screen h2 {
+            font-size: 4rem;
+            color: #ff00ff;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255, 0, 255, 0.8);
+            animation: rainbow 3s infinite;
+        }
+        @keyframes rainbow {
+            0% { color: #ff0000; }
+            16% { color: #ff8800; }
+            33% { color: #ffff00; }
+            50% { color: #00ff00; }
+            66% { color: #0088ff; }
+            83% { color: #8800ff; }
+            100% { color: #ff0088; }
+        }
+        .win-screen p {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+            max-width: 800px;
+            color: #fff;
+        }
+        .win-image {
+            max-width: 80%;
+            max-height: 400px;
+            margin: 20px 0;
+            border: 3px solid #ff00ff;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.5);
+        }
+        .menu-btn {
+            background-color: #9900cc;
+            border-color: #cc00ff;
+            padding: 15px 30px;
+            font-size: 1.3rem;
+        }
+        .menu-btn:hover {
+            background-color: #cc00ff;
+        }
+        /* Cooldown overlay */
+        .cooldown-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            border-radius: 15px;
+        }
+        .cooldown-text {
+            font-size: 2rem;
+            color: #ff0000;
+            text-shadow: 0 0 10px rgba(255, 0, 0, 0.8);
+        }
+        /* Audio status */
+        .audio-status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            z-index: 1000;
+        }
+        /* Cookie banner */
+        .cookie-banner {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            padding: 20px;
+            border-top: 2px solid #ff6600;
+            z-index: 4000;
+            display: none;
+        }
+        .cookie-content {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .cookie-text {
+            flex: 1;
+            margin-right: 20px;
+        }
+        .cookie-btn {
+            background-color: #0066cc;
+            border-color: #0088ff;
+            padding: 10px 20px;
+            font-size: 1rem;
+            margin: 5px;
+        }
+        /* Cookie indicator */
+        .cookie-indicator {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background-color: rgba(255, 215, 0, 0.9);
+            color: #000;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            z-index: 1000;
+            display: none;
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+        /* Replay menu */
+        .replay-menu {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 2500;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+        .replay-menu h2 {
+            font-size: 3rem;
+            color: #ff6600;
+            margin-bottom: 30px;
+        }
+        .replay-btn {
+            background-color: #0066cc;
+            border-color: #0088ff;
+            padding: 15px 30px;
+            font-size: 1.3rem;
+            margin: 15px;
+        }
+        .replay-btn:hover {
+            background-color: #0088ff;
+        }
+        /* Loading screen */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 5000;
+            flex-direction: column;
+        }
+        .loading-cat {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            animation: blink 1s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .loading-text {
+            font-size: 1.5rem;
+            color: #ff0000;
+        }
+    </style>
+</head>
+<body>
+    <!-- Écran de chargement -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-text">FeedTheCat</div>
+    </div>
+    <div class="container" id="gameContainer">
+        <h1>FeedTheCat</h1>
+        <!-- Menu -->
+        <div class="menu" id="menu">
+            <h2>Bienvenue dans le jeu d'horreur</h2>
+            <p>Alimentez le chat avec de la bonne nourriture pour survivre.<br>
+            Mais attention... si vous le nourrissez mal, il deviendra furieux !</p>
+            <button class="btn btn-primary" id="startBtn">Commencer</button>
+            <button class="btn" id="instructionsBtn">Instructions</button>
+            <button class="btn" id="ghostBtn" style="display: none;">Combat final</button>
+        </div>
+        <!-- Jeu -->
+        <div class="game" id="game" style="display: none;">
+            <div class="score-container">
+                <div class="score">Score: <span id="score">0</span></div>
+                <div class="money">Argent: <span id="money">0</span></div>
+                <div class="level">Niveau: <span id="level">1</span></div>
+            </div>
+            <div class="level-indicator" id="levelIndicator">Niveau 1 - Nourriture masquée</div>
+            <div class="cat-container">
+                <img id="cat" class="cat-image" src="https://ik.imagekit.io/a2wpi1kd9/imgToUrl/image-to-url_QKEb0_1Iq" alt="Chat">
+                <div class="gun-effect" id="gunEffect"></div>
+                <div class="cooldown-overlay" id="cooldownOverlay">
+                    <div class="cooldown-text" id="cooldownText">3</div>
+                </div>
+            </div>
+            <div class="status happy" id="status">Le chat est content !</div>
+            <div class="food-container" id="foodContainer"></div>
+            <div class="equipped" id="equipped">Objet équipé: Aucun</div>
+            <div class="shop">
+                <h2>Boutique</h2>
+                <div class="shop-items">
+                    <div class="shop-item" data-item="glasses" data-cost="50">
+                        👓 Lunettes
+                        <span>50 points</span>
+                    </div>
+                    <div class="shop-item" data-item="skipper" data-cost="100">
+                        ⏭️ Réanimation
+                        <span>100 points</span>
+                    </div>
+                    <div class="shop-item" data-item="gun" data-cost="900">
+                        🔫 Pistolet
+                        <span>900 points</span>
+                    </div>
+                </div>
+            </div>
+            <div class="game-over" id="gameOver">GAME OVER - Le chat est devenu furieux !</div>
+        </div>
+    </div>
+    <!-- Jumpscare -->
+    <div class="jumpscare" id="jumpscare">
+        <img src="https://ik.imagekit.io/a2wpi1kd9/imgToUrl/image-to-url_s3K7A06tF" alt="Jumpscare">
+    </div>
+    <!-- Death screen -->
+    <div class="death-screen" id="deathScreen">
+        <h2>GAME OVER</h2>
+        <p id="deathMessage">Le chat est devenu trop furieux et vous a attaqué !</p>
+        <div class="final-score">Score final: <span id="finalScore">0</span></div>
+        <div id="deathButtons"></div>
+    </div>
+    <!-- Instructions screen -->
+    <div class="instructions-screen" id="instructionsScreen">
+        <div class="close-instructions" id="closeInstructions">✕</div>
+        <div class="instructions-content">
+            <h2>/Instruction du jeu "FeedTheCat" </h2>
+            <p>Bienvenue dans ce jeu d'horreur où vous devez nourrir un chat... mais attention à vos choix !</p>
+            <h3> 🎮 Objectif du jeu </h3>
+            <p>Votre but est de nourrir le chat avec de la bonne nourriture pour maintenir son humeur positive. Si vous le nourrissez mal, il deviendra de plus en plus furieux jusqu'à vous attaquer !</p>
+            <h3> 🍽️ Nourriture </h3>
+            <ul>
+                <li><strong>Bonne nourriture (heureuse) :</strong> 🐟 Poisson, 🍗 Poulet, 🥛 Lait, 🥩 Viande, 🍖 Os</li>
+                <li><strong>Mauvaise nourriture (furieuse) :</strong> ☕ Café, 🚬 Cigarette, 💊 Pilule, 🍺 Bière, 💣 Bombe</li>
+            </ul>
+            <h3> 📈 Progression </h3>
+            <p>Le jeu comporte 5 niveaux avec une difficulté croissante :</p>
+            <ul>
+                <li><strong>Niveau 1-3 :</strong> La nourriture est masquée par un "?"</li>
+                <li><strong>Niveau 4-5 :</strong> La nourriture est visible, mais vous avez moins de temps pour choisir</li>
+            </ul>
+            <h3> ⏳ Temps de récupération </h3>
+            <p>Après avoir donné de la nourriture au chat, il faut attendre 3 secondes avant de pouvoir le nourrir à nouveau. Le chat ferme sa bouche pendant ce temps.</p>
+            <h3> 🍪 Cookie spécial </h3>
+            <p>En acceptant les cookies, vous recevez un cookie magique qui peut calmer le chat quand il est en colère !</p>
+            <p>Utilisez-le en cliquant sur l'icône du cookie quand le chat est furieux.</p>
+            <h3> 🛒 Boutique d'objets </h3>
+            <p>Vous pouvez acheter des objets avec l'argent gagné en nourrissant le chat :</p>
+            <ul>
+                <li><strong>👓 Lunettes (50 points) :</strong> Permet de voir la nourriture à travers le masque "?"</li>
+                <li><strong>⏭️ Réanimation (100 points) :</strong> Vous permet de revenir à la vie si vous perdez</li>
+                <li><strong>🔫 Pistolet (900 points) :</strong> Permet de tuer le chat (mais cela a des conséquences...)</li>
+            </ul>
+            <h3> ❤️ Système d'humeur </h3>
+            <ul>
+                <li><strong>Vert (70-100%) :</strong> Le chat est content</li>
+                <li><strong>Jaune (40-69%) :</strong> Le chat est neutre</li>
+                <li><strong>Rouge (0-39%) :</strong> Le chat est en colère - attention au jumpscare !</li>
+            </ul>
+            <h3> 👻 Combat final </h3>
+            <p>Une fois que vous avez tué le chat avec le pistolet, son esprit fantomatique apparaîtra !</p>
+            <p>Pour gagner le jeu, vous devez tirer 20 fois sur le fantôme qui se déplace aléatoirement.</p>
+            <p>Chaque tir réussi vous rapproche de la victoire !</p>
+            <p><strong>Bonne chance... et bon appétit !</strong></p>
+        </div>
+    </div>
+    <!-- Ghost game -->
+    <div class="ghost-game" id="ghostGame">
+        <h2>COMBAT FINAL CONTRE LE FANTÔME</h2>
+        <p>Le chat est mort, mais son esprit vit encore... Tirez 20 fois pour l'envoyer en paix !</p>
+        <div class="ghost-counter">Tirs restants: <span id="ghostCounter">20</span></div>
+        <div class="ghost-status" id="ghostStatus">Le fantôme apparaît...</div>
+        <div class="ghost-container" id="ghostContainer">
+            <img src="https://ik.imagekit.io/a2wpi1kd9/imgToUrl/image-to-url_ISwW2wLD4" alt="Fantôme" class="ghost-image">
+            <div class="ghost-target" id="ghostTarget"></div>
+        </div>
+        <button class="btn menu-btn" id="backToMenu">Retour au menu</button>
+    </div>
+    <!-- Win screen -->
+    <div class="win-screen" id="winScreen">
+        <h2>FÉLICITATIONS !</h2>
+        <p>Vous avez vaincu le fantôme du chat et complété le jeu !</p>
+        <img src="https://ik.imagekit.io/a2wpi1kd9/imgToUrl/image-to-url_ISwW2wLD4" alt="Fantôme vaincu" class="win-image">
+        <p>Vous êtes le maître de ce jeu d'horreur. Le chat ne vous hantera plus jamais...</p>
+        <button class="btn menu-btn" id="winMenuBtn">Retour au menu</button>
+    </div>
+    <!-- Cookie banner -->
+    <div class="cookie-banner" id="cookieBanner">
+        <div class="cookie-content">
+            <div class="cookie-text">
+                <h3>🍪 Cookies du jeu</h3>
+                <p>Nous utilisons des cookies pour sauvegarder votre progression et vous offrir un cookie magique qui peut calmer le chat quand il est en colère.</p>
+            </div>
+            <button class="btn cookie-btn" id="acceptCookies">Accepter et recevoir un cookie</button>
+        </div>
+    </div>
+    <!-- Cookie indicator -->
+    <div class="cookie-indicator" id="cookieIndicator">🍪 x<span id="cookieCount">0</span></div>
+    <!-- Replay menu -->
+    <div class="replay-menu" id="replayMenu">
+        <h2>🎮 COMBAT FINAL DÉJÀ VAINCU</h2>
+        <p>Vous avez déjà battu le boss final !</p>
+        <p>Que souhaitez-vous faire ?</p>
+        <button class="btn replay-btn" id="replayGhost">Rejouer le combat final</button>
+        <button class="btn replay-btn" id="newGame">Nouvelle partie</button>
+        <button class="btn" id="backToMainMenu">Retour au menu</button>
+    </div>
+    <!-- Audio status indicator -->
+    <div class="audio-status" id="audioStatus">🔊 Audio: Désactivé (cliquez pour activer)</div>
+    <script>
+        // État du jeu
+        const gameState = {
+            mood: 50,
+            score: 0,
+            money: 0,
+            level: 1,
+            gameOver: false,
+            equippedItem: 'none',
+            items: {
+                glasses: 0,
+                skipper: 0,
+                gun: 0
+            },
+            foodRevealed: false,
+            ghostMode: false,
+            ghostShots: 0,
+            isCooldown: false,
+            audioInitialized: false,
+            hasCookie: false,
+            cookies: 0,
+            ghostDefeated: false
+        };
+        // Audio context
+        let audioContext = null;
+        // Initialiser l'audio au premier clic
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+            gameState.audioInitialized = true;
+            document.getElementById('audioStatus').textContent = '🔊 Audio: Activé';
+        }
+        // Sauvegarder l'état du jeu
+        function saveGame() {
+            try {
+                const gameData = {
+                    score: gameState.score,
+                    money: gameState.money,
+                    level: gameState.level,
+                    items: gameState.items,
+                    ghostDefeated: gameState.ghostDefeated,
+                    cookies: gameState.cookies
+                };
+                localStorage.setItem('feedTheCatGame', JSON.stringify(gameData));
+            } catch (e) {
+                console.log('Erreur de sauvegarde:', e);
+            }
+        }
+        // Charger l'état du jeu
+        function loadGame() {
+            try {
+                const savedData = localStorage.getItem('feedTheCatGame');
+                if (savedData) {
+                    const gameData = JSON.parse(savedData);
+                    gameState.score = gameData.score || 0;
+                    gameState.money = gameData.money || 0;
+                    gameState.level = gameData.level || 1;
+                    gameState.items = gameData.items || { glasses: 0, skipper: 0, gun: 0 };
+                    gameState.ghostDefeated = gameData.ghostDefeated || false;
+                    gameState.cookies = gameData.cookies || 0;
+                    // Mettre à jour l'affichage
+                    updateDisplay();
+                    // Vérifier si le boss a été vaincu
+                    if (gameState.ghostDefeated) {
+                        showReplayMenu();
+                    }
+                    // Afficher le compteur de cookies
+                    if (gameState.cookies > 0) {
+                        document.getElementById('cookieIndicator').style.display = 'block';
+                        document.getElementById('cookieCount').textContent = gameState.cookies;
+                    }
+                }
+            } catch (e) {
+                console.log('Erreur de chargement:', e);
+            }
+        }
+        // Configuration des niveaux
+        const levelConfig = [
+            { name: "Niveau 1 - Nourriture masquée", foodCount: 4, maskFood: true },
+            { name: "Niveau 2 - Plus de choix", foodCount: 6, maskFood: true },
+            { name: "Niveau 3 - Moins de temps", foodCount: 6, maskFood: true, timeLimit: 5000 },
+            { name: "Niveau 4 - Nourriture révélée", foodCount: 8, maskFood: false },
+            { name: "Niveau 5 - Dernier défi", foodCount: 8, maskFood: false, timeLimit: 4000 }
+        ];
+        // Éléments DOM
+        const loadingScreen = document.getElementById('loadingScreen');
+        const menu = document.getElementById('menu');
+        const game = document.getElementById('game');
+        const deathScreen = document.getElementById('deathScreen');
+        const instructionsScreen = document.getElementById('instructionsScreen');
+        const ghostGame = document.getElementById('ghostGame');
+        const winScreen = document.getElementById('winScreen');
+        const catImage = document.getElementById('cat');
+        const statusElement = document.getElementById('status');
+        const scoreElement = document.getElementById('score');
+        const moneyElement = document.getElementById('money');
+        const levelElement = document.getElementById('level');
+        const levelIndicator = document.getElementById('levelIndicator');
+        const gameOverElement = document.getElementById('gameOver');
+        const jumpscareElement = document.getElementById('jumpscare');
+        const gunEffect = document.getElementById('gunEffect');
+        const equippedElement = document.getElementById('equipped');
+        const foodContainer = document.getElementById('foodContainer');
+        const startBtn = document.getElementById('startBtn');
+        const instructionsBtn = document.getElementById('instructionsBtn');
+        const ghostBtn = document.getElementById('ghostBtn');
+        const closeInstructions = document.getElementById('closeInstructions');
+        const shopItems = document.querySelectorAll('.shop-item');
+        const deathButtons = document.getElementById('deathButtons');
+        const ghostContainer = document.getElementById('ghostContainer');
+        const ghostTarget = document.getElementById('ghostTarget');
+        const ghostCounter = document.getElementById('ghostCounter');
+        const ghostStatus = document.getElementById('ghostStatus');
+        const backToMenu = document.getElementById('backToMenu');
+        const winMenuBtn = document.getElementById('winMenuBtn');
+        const cooldownOverlay = document.getElementById('cooldownOverlay');
+        const cooldownText = document.getElementById('cooldownText');
+        const audioStatus = document.getElementById('audioStatus');
+        const cookieBanner = document.getElementById('cookieBanner');
+        const acceptCookies = document.getElementById('acceptCookies');
+        const cookieIndicator = document.getElementById('cookieIndicator');
+        const cookieCount = document.getElementById('cookieCount');
+        const replayMenu = document.getElementById('replayMenu');
+        const replayGhost = document.getElementById('replayGhost');
+        const newGame = document.getElementById('newGame');
+        const backToMainMenu = document.getElementById('backToMainMenu');
+        // Images du chat
+        const catMouthClosed = 'https://ik.imagekit.io/a2wpi1kd9/imgToUrl/image-to-url_QKEb0_1Iq';
+        const catMouthOpen = 'https://ik.imagekit.io/a2wpi1kd9/imgToUrl/image-to-url_ZpYGWFYWzL';
+        const jumpscareImage = 'https://ik.imagekit.io/a2wpi1kd9/imgToUrl/image-to-url_s3K7A06tF';
+        const ghostImage = 'https://ik.imagekit.io/a2wpi1kd9/imgToUrl/image-to-url_ISwW2wLD4';
+        // Fonction pour jouer un ton
+        function playTone(frequency, duration, volume, delay = 0) {
+            // S'assurer que l'audio est initialisé
+            if (!gameState.audioInitialized) {
+                initAudio();
+            }
+            setTimeout(() => {
+                try {
+                    // Créer un nouveau contexte si besoin
+                    if (!audioContext) {
+                        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    }
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    oscillator.type = 'sine';
+                    oscillator.frequency.value = frequency;
+                    gainNode.gain.value = volume;
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    oscillator.start();
+                    setTimeout(() => oscillator.stop(), duration * 1000);
+                } catch (e) {
+                    console.log('Erreur audio:', e);
+                }
+            }, delay);
+        }
+        // Sons (simulés)
+        const sounds = {
+            // Sons de nourriture bonne (20 différents)
+            feedGood: [
+                () => playTone(600, 0.1, 0.2),
+                () => playTone(650, 0.1, 0.2),
+                () => playTone(700, 0.1, 0.2),
+                () => playTone(750, 0.1, 0.2),
+                () => playTone(800, 0.1, 0.2),
+                () => playTone(850, 0.1, 0.2),
+                () => playTone(900, 0.1, 0.2),
+                () => playTone(950, 0.1, 0.2),
+                () => playTone(1000, 0.1, 0.2),
+                () => playTone(600, 0.2, 0.3),
+                () => playTone(650, 0.2, 0.3),
+                () => playTone(700, 0.2, 0.3),
+                () => playTone(750, 0.2, 0.3),
+                () => playTone(800, 0.2, 0.3),
+                () => playTone(850, 0.2, 0.3),
+                () => playTone(900, 0.2, 0.3),
+                () => playTone(950, 0.2, 0.3),
+                () => playTone(1000, 0.2, 0.3),
+                () => playTone(600, 0.15, 0.25),
+                () => playTone(800, 0.15, 0.25)
+            ],
+            // Sons de nourriture mauvaise (20 différents)
+            feedBad: [
+                () => playTone(200, 0.1, 0.2),
+                () => playTone(150, 0.1, 0.2),
+                () => playTone(100, 0.1, 0.2),
+                () => playTone(250, 0.1, 0.2),
+                () => playTone(300, 0.1, 0.2),
+                () => playTone(350, 0.1, 0.2),
+                () => playTone(400, 0.1, 0.2),
+                () => playTone(450, 0.1, 0.2),
+                () => playTone(500, 0.1, 0.2),
+                () => playTone(200, 0.2, 0.3),
+                () => playTone(150, 0.2, 0.3),
+                () => playTone(100, 0.2, 0.3),
+                () => playTone(250, 0.2, 0.3),
+                () => playTone(300, 0.2, 0.3),
+                () => playTone(350, 0.2, 0.3),
+                () => playTone(400, 0.2, 0.3),
+                () => playTone(450, 0.2, 0.3),
+                () => playTone(500, 0.2, 0.3),
+                () => playTone(200, 0.15, 0.25),
+                () => playTone(300, 0.15, 0.25)
+            ],
+            // Sons de niveau (20 différents)
+            levelUp: [
+                () => playTone(800, 0.1, 0.3, 100),
+                () => playTone(900, 0.1, 0.3, 100),
+                () => playTone(1000, 0.1, 0.3, 100),
+                () => playTone(1100, 0.1, 0.3, 100),
+                () => playTone(1200, 0.1, 0.3, 100),
+                () => playTone(800, 0.2, 0.4, 100),
+                () => playTone(900, 0.2, 0.4, 100),
+                () => playTone(1000, 0.2, 0.4, 100),
+                () => playTone(1100, 0.2, 0.4, 100),
+                () => playTone(1200, 0.2, 0.4, 100),
+                () => playTone(800, 0.15, 0.35, 100),
+                () => playTone(900, 0.15, 0.35, 100),
+                () => playTone(1000, 0.15, 0.35, 100),
+                () => playTone(1100, 0.15, 0.35, 100),
+                () => playTone(1200, 0.15, 0.35, 100),
+                () => playTone(800, 0.25, 0.45, 100),
+                () => playTone(900, 0.25, 0.45, 100),
+                () => playTone(1000, 0.25, 0.45, 100),
+                () => playTone(1100, 0.25, 0.45, 100),
+                () => playTone(1200, 0.25, 0.45, 100)
+            ],
+            // Sons d'achat (20 différents)
+            purchase: [
+                () => playTone(700, 0.1, 0.1),
+                () => playTone(750, 0.1, 0.1),
+                () => playTone(800, 0.1, 0.1),
+                () => playTone(850, 0.1, 0.1),
+                () => playTone(900, 0.1, 0.1),
+                () => playTone(700, 0.2, 0.2),
+                () => playTone(750, 0.2, 0.2),
+                () => playTone(800, 0.2, 0.2),
+                () => playTone(850, 0.2, 0.2),
+                () => playTone(900, 0.2, 0.2),
+                () => playTone(700, 0.15, 0.15),
+                () => playTone(750, 0.15, 0.15),
+                () => playTone(800, 0.15, 0.15),
+                () => playTone(850, 0.15, 0.15),
+                () => playTone(900, 0.15, 0.15),
+                () => playTone(700, 0.25, 0.25),
+                () => playTone(750, 0.25, 0.25),
+                () => playTone(800, 0.25, 0.25),
+                () => playTone(850, 0.25, 0.25),
+                () => playTone(900, 0.25, 0.25)
+            ],
+            // Sons de pistolet (20 différents)
+            gunShot: [
+                () => { playTone(100, 0.1, 0.1); playTone(200, 0.05, 0.05); },
+                () => { playTone(150, 0.1, 0.1); playTone(250, 0.05, 0.05); },
+                () => { playTone(200, 0.1, 0.1); playTone(300, 0.05, 0.05); },
+                () => { playTone(100, 0.2, 0.2); playTone(200, 0.1, 0.1); },
+                () => { playTone(150, 0.2, 0.2); playTone(250, 0.1, 0.1); },
+                () => { playTone(200, 0.2, 0.2); playTone(300, 0.1, 0.1); },
+                () => { playTone(100, 0.15, 0.15); playTone(200, 0.08, 0.08); },
+                () => { playTone(150, 0.15, 0.15); playTone(250, 0.08, 0.08); },
+                () => { playTone(200, 0.15, 0.15); playTone(300, 0.08, 0.08); },
+                () => { playTone(100, 0.25, 0.25); playTone(200, 0.12, 0.12); },
+                () => { playTone(150, 0.25, 0.25); playTone(250, 0.12, 0.12); },
+                () => { playTone(200, 0.25, 0.25); playTone(300, 0.12, 0.12); },
+                () => { playTone(100, 0.1, 0.1, 50); playTone(200, 0.05, 0.05, 100); },
+                () => { playTone(150, 0.1, 0.1, 50); playTone(250, 0.05, 0.05, 100); },
+                () => { playTone(200, 0.1, 0.1, 50); playTone(300, 0.05, 0.05, 100); },
+                () => { playTone(100, 0.2, 0.2, 50); playTone(200, 0.1, 0.1, 100); },
+                () => { playTone(150, 0.2, 0.2, 50); playTone(250, 0.1, 0.1, 100); },
+                () => { playTone(200, 0.2, 0.2, 50); playTone(300, 0.1, 0.1, 100); },
+                () => { playTone(100, 0.15, 0.15, 50); playTone(200, 0.08, 0.08, 100); },
+                () => { playTone(150, 0.15, 0.15, 50); playTone(250, 0.08, 0.08, 100); }
+            ],
+            // Sons de jumpscare (20 différents)
+            jumpscare: [
+                () => { playTone(50, 0.5, 0.5); playTone(100, 0.3, 0.3); },
+                () => { playTone(60, 0.5, 0.5); playTone(110, 0.3, 0.3); },
+                () => { playTone(70, 0.5, 0.5); playTone(120, 0.3, 0.3); },
+                () => { playTone(50, 0.6, 0.6); playTone(100, 0.4, 0.4); },
+                () => { playTone(60, 0.6, 0.6); playTone(110, 0.4, 0.4); },
+                () => { playTone(70, 0.6, 0.6); playTone(120, 0.4, 0.4); },
+                () => { playTone(50, 0.4, 0.4); playTone(100, 0.2, 0.2); },
+                () => { playTone(60, 0.4, 0.4); playTone(110, 0.2, 0.2); },
+                () => { playTone(70, 0.4, 0.4); playTone(120, 0.2, 0.2); },
+                () => { playTone(50, 0.5, 0.5, 100); playTone(100, 0.3, 0.3, 200); },
+                () => { playTone(60, 0.5, 0.5, 100); playTone(110, 0.3, 0.3, 200); },
+                () => { playTone(70, 0.5, 0.5, 100); playTone(120, 0.3, 0.3, 200); },
+                () => { playTone(50, 0.6, 0.6, 100); playTone(100, 0.4, 0.4, 200); },
+                () => { playTone(60, 0.6, 0.6, 100); playTone(110, 0.4, 0.4, 200); },
+                () => { playTone(70, 0.6, 0.6, 100); playTone(120, 0.4, 0.4, 200); },
+                () => { playTone(50, 0.4, 0.4, 100); playTone(100, 0.2, 0.2, 200); },
+                () => { playTone(60, 0.4, 0.4, 100); playTone(110, 0.2, 0.2, 200); },
+                () => { playTone(70, 0.4, 0.4, 100); playTone(120, 0.2, 0.2, 200); },
+                () => { playTone(50, 0.5, 0.5, 200); playTone(100, 0.3, 0.3, 300); },
+                () => { playTone(60, 0.5, 0.5, 200); playTone(110, 0.3, 0.3, 300); }
+            ],
+            // Sons de fantôme (20 différents)
+            ghostHit: [
+                () => playTone(1000, 0.1, 0.3),
+                () => playTone(1050, 0.1, 0.3),
+                () => playTone(1100, 0.1, 0.3),
+                () => playTone(1150, 0.1, 0.3),
+                () => playTone(1200, 0.1, 0.3),
+                () => playTone(1000, 0.2, 0.4),
+                () => playTone(1050, 0.2, 0.4),
+                () => playTone(1100, 0.2, 0.4),
+                () => playTone(1150, 0.2, 0.4),
+                () => playTone(1200, 0.2, 0.4),
+                () => playTone(1000, 0.15, 0.35),
+                () => playTone(1050, 0.15, 0.35),
+                () => playTone(1100, 0.15, 0.35),
+                () => playTone(1150, 0.15, 0.35),
+                () => playTone(1200, 0.15, 0.35),
+                () => playTone(1000, 0.25, 0.45),
+                () => playTone(1050, 0.25, 0.45),
+                () => playTone(1100, 0.25, 0.45),
+                () => playTone(1150, 0.25, 0.45),
+                () => playTone(1200, 0.25, 0.45)
+            ],
+            // Sons de victoire (20 différents)
+            victory: [
+                () => { playTone(800, 0.2, 0.3); playTone(1000, 0.2, 0.3, 200); playTone(1200, 0.2, 0.3, 400); },
+                () => { playTone(850, 0.2, 0.3); playTone(1050, 0.2, 0.3, 200); playTone(1250, 0.2, 0.3, 400); },
+                () => { playTone(900, 0.2, 0.3); playTone(1100, 0.2, 0.3, 200); playTone(1300, 0.2, 0.3, 400); },
+                () => { playTone(950, 0.2, 0.3); playTone(1150, 0.2, 0.3, 200); playTone(1350, 0.2, 0.3, 400); },
+                () => { playTone(1000, 0.2, 0.3); playTone(1200, 0.2, 0.3, 200); playTone(1400, 0.2, 0.3, 400); },
+                () => { playTone(800, 0.3, 0.4); playTone(1000, 0.3, 0.4, 200); playTone(1200, 0.3, 0.4, 400); },
+                () => { playTone(850, 0.3, 0.4); playTone(1050, 0.3, 0.4, 200); playTone(1250, 0.3, 0.4, 400); },
+                () => { playTone(900, 0.3, 0.4); playTone(1100, 0.3, 0.4, 200); playTone(1300, 0.3, 0.4, 400); },
+                () => { playTone(950, 0.3, 0.4); playTone(1150, 0.3, 0.4, 200); playTone(1350, 0.3, 0.4, 400); },
+                () => { playTone(1000, 0.3, 0.4); playTone(1200, 0.3, 0.4, 200); playTone(1400, 0.3, 0.4, 400); }
+            ]
+        };
+        // Générateur de nourriture
+        function generateFood() {
+            foodContainer.innerHTML = '';
+            const currentLevel = levelConfig[gameState.level - 1];
+            const foodCount = currentLevel.foodCount;
+            const goodFoods = ['🐟', '🍗', '🥛', '🥩', '🍖'];
+            const badFoods = ['☕', '🚬', '💊', '🍺', '💣'];
+            let foodItems = [];
+            // Générer les aliments
+            for (let i = 0; i < foodCount; i++) {
+                const isGood = Math.random() > 0.5;
+                const foodType = isGood ? 'good' : 'bad';
+                const foodEmoji = isGood ? 
+                    goodFoods[Math.floor(Math.random() * goodFoods.length)] : 
+                    badFoods[Math.floor(Math.random() * badFoods.length)];
+                foodItems.push({ type: foodType, emoji: foodEmoji });
+            }
+            // Mélanger les aliments
+            foodItems = foodItems.sort(() => Math.random() - 0.5);
+            // Créer les éléments HTML
+            foodItems.forEach(food => {
+                const foodElement = document.createElement('div');
+                foodElement.className = 'food-item';
+                foodElement.dataset.type = food.type;
+                foodElement.innerHTML = food.emoji;
+                const shouldMask = currentLevel.maskFood && !gameState.items.glasses;
+                if (shouldMask) {
+                    foodElement.classList.remove('revealed');
+                } else {
+                    foodElement.classList.add('revealed');
+                }
+                foodElement.addEventListener('click', () => handleFoodClick(foodElement, food.type));
+                foodContainer.appendChild(foodElement);
+            });
+            // Timer pour les niveaux avec limite de temps
+            if (currentLevel.timeLimit) {
+                setTimeout(() => {
+                    if (!gameState.gameOver && !gameState.isCooldown) {
+                        gameState.mood = Math.max(0, gameState.mood - 10);
+                        updateMood();
+                    }
+                }, currentLevel.timeLimit);
+            }
+        }
+        // Gestion du clic sur la nourriture
+        function handleFoodClick(element, foodType) {
+            if (gameState.gameOver || gameState.isCooldown) return;
+            // Initialiser l'audio au premier clic
+            if (!gameState.audioInitialized) {
+                initAudio();
+            }
+            // Si on utilise le pistolet
+            if (gameState.equippedItem === 'gun') {
+                useGun();
+                return;
+            }
+            // Activer le cooldown
+            startCooldown();
+            // Animation de nourrissage
+            catImage.style.transform = 'scale(1.1)';
+            setTimeout(() => {
+                if (!gameState.gameOver) {
+                    catImage.style.transform = 'scale(1)';
+                    // Changer l'image pour montrer la bouche ouverte
+                    catImage.src = catMouthOpen;
+                }
+            }, 200);
+            if (foodType === 'good') {
+                // Choisir un son aléatoire parmi les 20 sons de nourriture bonne
+                const randomSound = sounds.feedGood[Math.floor(Math.random() * sounds.feedGood.length)];
+                randomSound();
+                gameState.mood = Math.min(100, gameState.mood + 15);
+                const points = 10 + gameState.level * 2;
+                gameState.score += points;
+                gameState.money += Math.floor(points / 2);
+                statusElement.textContent = 'Miam ! Le chat est content !';
+            } else {
+                // Choisir un son aléatoire parmi les 20 sons de nourriture mauvaise
+                const randomSound = sounds.feedBad[Math.floor(Math.random() * sounds.feedBad.length)];
+                randomSound();
+                gameState.mood = Math.max(0, gameState.mood - 25);
+                const points = 5 + Math.floor(gameState.level / 2);
+                gameState.score += points;
+                gameState.money += Math.floor(points / 3);
+                statusElement.textContent = 'Beurk ! Le chat n\'aime pas ça !';
+            }
+            updateDisplay();
+            updateMood();
+            // Fermer la bouche après 3 secondes
+            setTimeout(() => {
+                if (!gameState.gameOver) {
+                    catImage.src = catMouthClosed;
+                }
+            }, 3000);
+            // Générer de nouveaux aliments après le cooldown
+            setTimeout(() => {
+                if (!gameState.gameOver) {
+                    generateFood();
+                }
+            }, 3000);
+        }
+        // Démarrer le cooldown
+        function startCooldown() {
+            gameState.isCooldown = true;
+            // Désactiver tous les éléments de nourriture
+            document.querySelectorAll('.food-item').forEach(item => {
+                item.classList.add('disabled');
+            });
+            // Afficher l'overlay de cooldown
+            cooldownOverlay.style.display = 'flex';
+            cooldownText.textContent = '3';
+            // Compte à rebours
+            let timeLeft = 2;
+            const countdown = setInterval(() => {
+                cooldownText.textContent = timeLeft;
+                timeLeft--;
+                if (timeLeft < 0) {
+                    clearInterval(countdown);
+                    endCooldown();
+                }
+            }, 1000);
+        }
+        // Terminer le cooldown
+        function endCooldown() {
+            gameState.isCooldown = false;
+            // Réactiver tous les éléments de nourriture
+            document.querySelectorAll('.food-item').forEach(item => {
+                item.classList.remove('disabled');
+            });
+            // Cacher l'overlay de cooldown
+            cooldownOverlay.style.display = 'none';
+        }
+        // Utiliser le pistolet
+        function useGun() {
+            if (gameState.isCooldown) return;
+            // Initialiser l'audio au premier clic
+            if (!gameState.audioInitialized) {
+                initAudio();
+            }
+            // Activer le cooldown
+            startCooldown();
+            gunEffect.style.display = 'block';
+            // Choisir un son aléatoire parmi les 20 sons de pistolet
+            const randomSound = sounds.gunShot[Math.floor(Math.random() * sounds.gunShot.length)];
+            randomSound();
+            setTimeout(() => {
+                gunEffect.style.display = 'none';
+                // Activer le mode fantôme
+                gameState.ghostMode = true;
+                menu.style.display = 'none';
+                game.style.display = 'none';
+                deathScreen.style.display = 'none';
+                ghostGame.style.display = 'block';
+                ghostBtn.style.display = 'block';
+                // Initialiser le jeu du fantôme
+                gameState.ghostShots = 0;
+                ghostCounter.textContent = 20;
+                ghostStatus.textContent = "Le fantôme apparaît...";
+                positionGhostTarget();
+                // Message
+                setTimeout(() => {
+                    ghostStatus.textContent = "Tirez 20 fois pour libérer l'âme du chat !";
+                }, 2000);
+            }, 300);
+        }
+        // Positionner aléatoirement la cible du fantôme
+        function positionGhostTarget() {
+            const container = ghostContainer.getBoundingClientRect();
+            const targetSize = 60;
+            const maxX = container.width - targetSize;
+            const maxY = container.height - targetSize;
+            const randomX = Math.floor(Math.random() * maxX);
+            const randomY = Math.floor(Math.random() * maxY);
+            ghostTarget.style.left = `${randomX}px`;
+            ghostTarget.style.top = `${randomY}px`;
+        }
+        // Gérer le clic sur le fantôme
+        ghostTarget.addEventListener('click', () => {
+            if (gameState.ghostMode) {
+                // Initialiser l'audio au premier clic
+                if (!gameState.audioInitialized) {
+                    initAudio();
+                }
+                // Choisir un son aléatoire parmi les 20 sons de hit de fantôme
+                const randomSound = sounds.ghostHit[Math.floor(Math.random() * sounds.ghostHit.length)];
+                randomSound();
+                gameState.ghostShots++;
+                const remaining = 20 - gameState.ghostShots;
+                ghostCounter.textContent = remaining;
+                // Animation de tir
+                ghostTarget.style.transform = 'scale(0.8)';
+                setTimeout(() => {
+                    ghostTarget.style.transform = 'scale(1)';
+                }, 100);
+                // Mettre à jour le statut
+                if (remaining > 15) {
+                    ghostStatus.textContent = "Le fantôme résiste... Continuez !";
+                } else if (remaining > 10) {
+                    ghostStatus.textContent = "Le fantôme faiblit !";
+                } else if (remaining > 5) {
+                    ghostStatus.textContent = "Presque ! Il ne reste plus que quelques tirs !";
+                } else if (remaining > 0) {
+                    ghostStatus.textContent = "C'est presque fini !";
+                }
+                // Nouvelle position
+                positionGhostTarget();
+                // Vérifier si gagné
+                if (gameState.ghostShots >= 20) {
+                    winGame();
+                }
+            }
+        });
+        // Gagner le jeu
+        function winGame() {
+            // Initialiser l'audio au premier clic
+            if (!gameState.audioInitialized) {
+                initAudio();
+            }
+            // Choisir un son aléatoire parmi les 20 sons de victoire
+            const randomSound = sounds.victory[Math.floor(Math.random() * sounds.victory.length)];
+            randomSound();
+            // Marquer le boss comme vaincu
+            gameState.ghostDefeated = true;
+            saveGame();
+            ghostGame.style.display = 'none';
+            winScreen.style.display = 'flex';
+        }
+        // Mettre à jour l'affichage
+        function updateDisplay() {
+            scoreElement.textContent = gameState.score;
+            moneyElement.textContent = gameState.money;
+            levelElement.textContent = gameState.level;
+            // Mettre à jour les objets de la boutique
+            updateShopItems();
+        }
+        // Mettre à jour les objets de la boutique
+        function updateShopItems() {
+            shopItems.forEach(item => {
+                const cost = parseInt(item.getAttribute('data-cost'));
+                if (gameState.money >= cost) {
+                    item.classList.remove('disabled');
+                } else {
+                    item.classList.add('disabled');
+                }
+            });
+            // Mettre à jour le compteur d'objets
+            document.querySelector('[data-item="glasses"] span').textContent = 
+                `50 points (${gameState.items.glasses})`;
+            document.querySelector('[data-item="skipper"] span').textContent = 
+                `100 points (${gameState.items.skipper})`;
+            document.querySelector('[data-item="gun"] span').textContent = 
+                `900 points (${gameState.items.gun})`;
+        }
+        // Gérer l'achat d'objet
+        function buyItem(item) {
+            if (gameState.isCooldown) return;
+            // Initialiser l'audio au premier clic
+            if (!gameState.audioInitialized) {
+                initAudio();
+            }
+            const cost = parseInt(item.getAttribute('data-cost'));
+            if (gameState.money >= cost) {
+                // Activer le cooldown
+                startCooldown();
+                // Choisir un son aléatoire parmi les 20 sons d'achat
+                const randomSound = sounds.purchase[Math.floor(Math.random() * sounds.purchase.length)];
+                randomSound();
+                gameState.money -= cost;
+                gameState.items[item.getAttribute('data-item')]++;
+                // Mettre à jour l'affichage après le cooldown
+                setTimeout(() => {
+                    updateDisplay();
+                    saveGame();
+                }, 3000);
+            }
+        }
+        // Mettre à jour l'humeur
+        function updateMood() {
+            if (gameState.gameOver) return;
+            const currentLevel = levelConfig[gameState.level - 1];
+            if (gameState.mood >= 70) {
+                statusElement.textContent = 'Le chat est très content !';
+                statusElement.className = 'status happy';
+            } else if (gameState.mood >= 40) {
+                statusElement.textContent = 'Le chat est neutre.';
+                statusElement.className = 'status neutral';
+            } else if (gameState.mood >= 20) {
+                statusElement.textContent = 'Le chat commence à être irrité...';
+                statusElement.className = 'status angry';
+            } else {
+                // Jumpscare !
+                triggerJumpscare();
+            }
+            // Vérifier le passage au niveau suivant
+            if (gameState.score >= gameState.level * 100 && gameState.level < levelConfig.length) {
+                // Activer le cooldown
+                startCooldown();
+                // Choisir un son aléatoire parmi les 20 sons de niveau
+                const randomSound = sounds.levelUp[Math.floor(Math.random() * sounds.levelUp.length)];
+                randomSound();
+                gameState.level++;
+                levelIndicator.textContent = levelConfig[gameState.level - 1].name;
+                // Mettre à jour l'affichage après le cooldown
+                setTimeout(() => {
+                    generateFood();
+                    saveGame();
+                }, 3000);
+            }
+            // Sauvegarder régulièrement
+            saveGame();
+        }
+        // Déclencher le jumpscare
+        function triggerJumpscare() {
+            if (gameState.gameOver) return;
+            // Initialiser l'audio au premier clic
+            if (!gameState.audioInitialized) {
+                initAudio();
+            }
+            // Activer le cooldown
+            startCooldown();
+            // Choisir un son aléatoire parmi les 20 sons de jumpscare
+            const randomSound = sounds.jumpscare[Math.floor(Math.random() * sounds.jumpscare.length)];
+            randomSound();
+            jumpscareElement.style.display = 'flex';
+            // Après 2 secondes, afficher l'écran de mort
+            setTimeout(() => {
+                jumpscareElement.style.display = 'none';
+                showDeathScreen("Le chat est devenu trop furieux et vous a attaqué !", true);
+            }, 2000);
+        }
+        // Afficher l'écran de mort
+        function showDeathScreen(message, canRevive) {
+            deathScreen.style.display = 'flex';
+            document.getElementById('deathMessage').textContent = message;
+            document.getElementById('finalScore').textContent = gameState.score;
+            // Créer les boutons
+            deathButtons.innerHTML = '';
+            if (canRevive && gameState.items.skipper > 0) {
+                const reviveBtn = document.createElement('button');
+                reviveBtn.className = 'btn revive-btn';
+                reviveBtn.textContent = `Revivre (1 Réanimation)`;
+                reviveBtn.addEventListener('click', reviveGame);
+                deathButtons.appendChild(reviveBtn);
+            }
+            const gameOverBtn = document.createElement('button');
+            gameOverBtn.className = 'btn game-over-btn';
+            gameOverBtn.textContent = canRevive ? "Game Over" : "Rejouer";
+            gameOverBtn.addEventListener('click', () => {
+                deathScreen.style.display = 'none';
+                resetGame();
+            });
+            deathButtons.appendChild(gameOverBtn);
+        }
+        // Revivre
+        function reviveGame() {
+            gameState.items.skipper--;
+            gameState.mood = 30; // Respawn avec un peu de santé
+            gameState.gameOver = false;
+            deathScreen.style.display = 'none';
+            updateDisplay();
+            updateMood();
+            generateFood();
+            saveGame();
+        }
+        // Événements
+        startBtn.addEventListener('click', () => {
+            // Initialiser l'audio
+            initAudio();
+            menu.style.display = 'none';
+            game.style.display = 'block';
+            document.querySelector('.shop').style.display = 'block';
+            generateFood();
+            updateDisplay();
+            updateMood();
+        });
+        ghostBtn.addEventListener('click', () => {
+            if (gameState.ghostMode) {
+                menu.style.display = 'none';
+                game.style.display = 'none';
+                ghostGame.style.display = 'block';
+                winScreen.style.display = 'none';
+            }
+        });
+        instructionsBtn.addEventListener('click', () => {
+            // Initialiser l'audio
+            initAudio();
+            instructionsScreen.style.display = 'block';
+        });
+        closeInstructions.addEventListener('click', () => {
+            instructionsScreen.style.display = 'none';
+        });
+        backToMenu.addEventListener('click', () => {
+            ghostGame.style.display = 'none';
+            menu.style.display = 'block';
+        });
+        winMenuBtn.addEventListener('click', () => {
+            winScreen.style.display = 'none';
+            menu.style.display = 'block';
+        });
+        // Clic sur le chat
+        catImage.addEventListener('click', () => {
+            if (!gameState.gameOver && !gameState.isCooldown && gameState.equippedItem !== 'gun') {
+                // Initialiser l'audio
+                if (!gameState.audioInitialized) {
+                    initAudio();
+                }
+                // Vérifier si on a un cookie et que le chat est en colère
+                if (gameState.cookies > 0 && gameState.mood < 40) {
+                    useCookie();
+                    return;
+                }
+                // Activer le cooldown
+                startCooldown();
+                // Caresser le chat
+                gameState.mood = Math.min(100, gameState.mood + 5);
+                gameState.score += 2;
+                updateDisplay();
+                statusElement.textContent = 'Le chat ronronne !';
+                updateMood();
+                // Fermer la bouche après 3 secondes
+                setTimeout(() => {
+                    if (!gameState.gameOver) {
+                        catImage.src = catMouthClosed;
+                    }
+                }, 3000);
+            } else if (gameState.equippedItem === 'gun') {
+                useGun();
+            }
+        });
+        // Boutique
+        shopItems.forEach(item => {
+            item.addEventListener('click', () => {
+                if (!item.classList.contains('disabled') && !gameState.isCooldown) {
+                    buyItem(item);
+                    // Équiper automatiquement
+                    if (item.getAttribute('data-item') === 'glasses' && gameState.items.glasses > 0) {
+                        gameState.equippedItem = 'glasses';
+                        equippedElement.textContent = 'Objet équipé: Lunettes 👓';
+                    } else if (item.getAttribute('data-item') === 'skipper' && gameState.items.skipper > 0) {
+                        gameState.equippedItem = 'skipper';
+                        equippedElement.textContent = 'Objet équipé: Réanimation ⏭️';
+                    } else if (item.getAttribute('data-item') === 'gun' && gameState.items.gun > 0) {
+                        gameState.equippedItem = 'gun';
+                        equippedElement.textContent = 'Objet équipé: Pistolet 🔫';
+                    }
+                }
+            });
+        });
+        // Changement d'objet équipé
+        equippedElement.addEventListener('click', () => {
+            if (gameState.items.glasses + gameState.items.skipper + gameState.items.gun > 1 && !gameState.isCooldown) {
+                // Initialiser l'audio
+                if (!gameState.audioInitialized) {
+                    initAudio();
+                }
+                // Activer le cooldown
+                startCooldown();
+                // Changer d'objet
+                if (gameState.equippedItem === 'glasses' && gameState.items.skipper > 0) {
+                    gameState.equippedItem = 'skipper';
+                    equippedElement.textContent = 'Objet équipé: Réanimation ⏭️';
+                } else if (gameState.equippedItem === 'skipper' && gameState.items.gun > 0) {
+                    gameState.equippedItem = 'gun';
+                    equippedElement.textContent = 'Objet équipé: Pistolet 🔫';
+                } else if (gameState.equippedItem === 'gun' && gameState.items.glasses > 0) {
+                    gameState.equippedItem = 'glasses';
+                    equippedElement.textContent = 'Objet équipé: Lunettes 👓';
+                } else if (gameState.items.glasses > 0) {
+                    gameState.equippedItem = 'glasses';
+                    equippedElement.textContent = 'Objet équipé: Lunettes 👓';
+                } else if (gameState.items.skipper > 0) {
+                    gameState.equippedItem = 'skipper';
+                    equippedElement.textContent = 'Objet équipé: Réanimation ⏭️';
+                } else {
+                    gameState.equippedItem = 'none';
+                    equippedElement.textContent = 'Objet équipé: Aucun';
+                }
+            }
+        });
+        // Réinitialiser le jeu
+        function resetGame() {
+            gameState.mood = 50;
+            gameState.score = 0;
+            gameState.money = 0;
+            gameState.level = 1;
+            gameState.gameOver = false;
+            gameState.equippedItem = 'none';
+            gameState.items = { glasses: 0, skipper: 0, gun: 0 };
+            gameState.foodRevealed = false;
+            gameState.isCooldown = false;
+            updateDisplay();
+            levelIndicator.textContent = levelConfig[0].name;
+            equippedElement.textContent = 'Objet équipé: Aucun';
+            game.style.display = 'block';
+            cooldownOverlay.style.display = 'none';
+            generateFood();
+            updateMood();
+            saveGame();
+        }
+        // Accepter les cookies
+        acceptCookies.addEventListener('click', () => {
+            // Vérifie si déjà accepté via localStorage
+            const alreadyAccepted = localStorage.getItem('feedTheCatCookiesAccepted') === 'true';
+            if (alreadyAccepted || gameState.hasCookie) return;
+
+            gameState.hasCookie = true;
+            gameState.cookies = 1;
+            cookieBanner.style.display = 'none';
+            cookieIndicator.style.display = 'block';
+            cookieCount.textContent = gameState.cookies;
+            statusElement.textContent = 'Vous avez reçu un cookie magique !';
+
+            // Enregistrer dans localStorage que les cookies ont été acceptés
+            try {
+                localStorage.setItem('feedTheCatCookiesAccepted', 'true');
+            } catch (e) {
+                console.log('Erreur lors de la sauvegarde de l\'acceptation des cookies:', e);
+            }
+
+            saveGame();
+        });
+        // Utiliser un cookie
+        function useCookie() {
+            if (gameState.cookies > 0) {
+                gameState.cookies--;
+                gameState.mood = 100; // Le chat devient très content
+                statusElement.textContent = 'Cookie utilisé ! Le chat est ravi !';
+                updateMood();
+                // Mettre à jour l'affichage du compteur
+                if (gameState.cookies <= 0) {
+                    cookieIndicator.style.display = 'none';
+                } else {
+                    cookieCount.textContent = gameState.cookies;
+                }
+                // Animation
+                catImage.style.transform = 'scale(1.2)';
+                setTimeout(() => {
+                    catImage.style.transform = 'scale(1)';
+                }, 500);
+                saveGame();
+            }
+        }
+        // Afficher le menu de replay
+        function showReplayMenu() {
+            menu.style.display = 'none';
+            replayMenu.style.display = 'flex';
+        }
+        // Événements du menu de replay
+        replayGhost.addEventListener('click', () => {
+            replayMenu.style.display = 'none';
+            menu.style.display = 'none';
+            game.style.display = 'none';
+            ghostGame.style.display = 'block';
+            ghostBtn.style.display = 'block';
+            // Réinitialiser le combat
+            gameState.ghostShots = 0;
+            ghostCounter.textContent = 20;
+            ghostStatus.textContent = "Le fantôme apparaît...";
+            positionGhostTarget();
+        });
+        newGame.addEventListener('click', () => {
+            replayMenu.style.display = 'none';
+            resetGame();
+            menu.style.display = 'block';
+        });
+        backToMainMenu.addEventListener('click', () => {
+            replayMenu.style.display = 'none';
+            menu.style.display = 'block';
+        });
+        // Clic sur l'indicateur de cookie
+        cookieIndicator.addEventListener('click', useCookie);
+        // Charger le jeu au démarrage
+        window.addEventListener('load', () => {
+            // Masquer l'écran de chargement après 1.5 secondes
+            setTimeout(() => {
+                loadingScreen.style.display = 'none';
+                loadGame();
+
+                // Vérifier si les cookies ont déjà été acceptés via localStorage
+                const cookiesAlreadyAccepted = localStorage.getItem('feedTheCatCookiesAccepted') === 'true';
+
+                if (!gameState.hasCookie && !cookiesAlreadyAccepted) {
+                    cookieBanner.style.display = 'block';
+                } else if (cookiesAlreadyAccepted && gameState.cookies === 0) {
+                    // Cas où l'utilisateur a accepté mais pas de cookie (corruption)
+                    gameState.hasCookie = true;
+                    gameState.cookies = 1;
+                    cookieIndicator.style.display = 'block';
+                    cookieCount.textContent = gameState.cookies;
+                    saveGame();
+                }
+
+                // Vérifier si le boss a été vaincu
+                if (gameState.ghostDefeated) {
+                    showReplayMenu();
+                }
+                // Afficher le compteur de cookies si on en a
+                if (gameState.cookies > 0) {
+                    cookieIndicator.style.display = 'block';
+                    cookieCount.textContent = gameState.cookies;
+                }
+            }, 1500);
+        });
+        // Sauvegarder avant de quitter
+        window.addEventListener('beforeunload', () => {
+            saveGame();
+        });
+    </script>
+</body>
+</html>
